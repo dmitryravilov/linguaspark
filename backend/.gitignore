@@ -1,0 +1,12 @@
+linguaspark.db
+linguaspark.db-shm
+linguaspark.db-wal
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+go.work
+
