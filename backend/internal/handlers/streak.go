@@ -75,7 +75,6 @@ func UpdateStreak(db *sql.DB) gin.HandlerFunc {
 				return
 			}
 
-			lastDate, _ := time.Parse("2006-01-02", streak.LastPracticeDate)
 			yesterday := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
 
 			newStreak := streak.CurrentStreak
@@ -108,4 +107,3 @@ func UpdateStreak(db *sql.DB) gin.HandlerFunc {
 		c.JSON(http.StatusOK, streak)
 	}
 }
-

@@ -125,4 +125,3 @@ func DeleteDeck(db *sql.DB) gin.HandlerFunc {
 		c.JSON(http.StatusOK, gin.H{"message": "Deck deleted successfully"})
 	}
 }
-

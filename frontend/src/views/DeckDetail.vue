@@ -39,7 +39,7 @@
           </button>
         </div>
 
-        <div v-if="words.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+        <div v-if="!words || words.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
           No words yet. Add your first word to get started!
         </div>
 
@@ -181,9 +181,10 @@ const loadDeck = async () => {
 const loadWords = async () => {
   try {
     const response = await api.get(`/decks/${route.params.id}/words`)
-    words.value = response.data
+    words.value = Array.isArray(response.data) ? response.data : []
   } catch (error) {
     console.error('Failed to load words:', error)
+    words.value = []
   }
 }
 

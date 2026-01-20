@@ -146,4 +146,3 @@ onMounted(() => {
   loadWords()
 })
 </script>
-

@@ -16,9 +16,12 @@
       <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
     </div>
 
-    <div v-else-if="decks.length === 0" class="text-center py-12">
-      <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">No decks yet. Create your first deck to get started!</p>
+    <div v-else-if="!decks || decks.length === 0" class="text-center py-12">
+      <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">
+        No decks yet. Create your first deck to get started!
+      </p>
     </div>
+
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <div
@@ -102,9 +105,10 @@ const loadDecks = async () => {
   try {
     loading.value = true
     const response = await api.get('/decks')
-    decks.value = response.data
+    decks.value = Array.isArray(response.data) ? response.data : []
   } catch (error) {
     console.error('Failed to load decks:', error)
+    decks.value = []
   } finally {
     loading.value = false
   }
@@ -127,4 +131,3 @@ onMounted(() => {
   loadDecks()
 })
 </script>
-

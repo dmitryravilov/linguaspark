@@ -74,4 +74,3 @@ func DeleteAssociation(db *sql.DB) gin.HandlerFunc {
 		c.JSON(http.StatusOK, gin.H{"message": "Association deleted successfully"})
 	}
 }
-

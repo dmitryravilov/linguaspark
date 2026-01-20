@@ -46,4 +46,3 @@ type QuizQuestion struct {
 	Options     []string `json:"options"`
 	CorrectAnswer string `json:"correct_answer"`
 }
-

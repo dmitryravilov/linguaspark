@@ -73,4 +73,3 @@ func CreateTables(db *sql.DB) error {
 	log.Println("Database tables created successfully")
 	return nil
 }
-

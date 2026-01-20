@@ -78,4 +78,3 @@ watch(() => router.currentRoute.value.path, () => {
   loadStreak()
 })
 </script>
-

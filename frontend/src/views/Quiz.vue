@@ -120,6 +120,8 @@ const nextQuestion = () => {
   if (currentQuestionIndex.value < questions.value.length - 1) {
     currentQuestionIndex.value++
     selectedAnswer.value = null
+  } else {
+    currentQuestionIndex.value++
   }
 }
 
@@ -142,4 +144,3 @@ onMounted(() => {
   loadQuiz()
 })
 </script>
-

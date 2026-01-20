@@ -136,4 +136,3 @@ onMounted(() => {
   loadFlashcards()
 })
 </script>
-

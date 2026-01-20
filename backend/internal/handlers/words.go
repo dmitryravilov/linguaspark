@@ -115,4 +115,3 @@ func DeleteWord(db *sql.DB) gin.HandlerFunc {
 		c.JSON(http.StatusOK, gin.H{"message": "Word deleted successfully"})
 	}
 }
-

@@ -30,12 +30,19 @@ func GetQuiz(db *sql.DB) gin.HandlerFunc {
 		var allWords []models.QuizQuestion
 		for rows.Next() {
 			var q models.QuizQuestion
-			rows.Scan(&q.WordID, &q.Word, &q.Translation)
+			if err := rows.Scan(&q.WordID, &q.Word, &q.Translation); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
 			allWords = append(allWords, q)
 		}
+		if err := rows.Err(); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 
-		if len(allWords) == 0 {
-			c.JSON(http.StatusOK, []models.QuizQuestion{})
+		if len(allWords) < 4 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Not enough words to generate quiz"})
 			return
 		}
 
@@ -112,4 +119,3 @@ func GetFlashcards(db *sql.DB) gin.HandlerFunc {
 		c.JSON(http.StatusOK, words)
 	}
 }
-
