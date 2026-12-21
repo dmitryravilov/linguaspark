@@ -1,32 +1,14 @@
-# LinguaSpark Frontend
+# LinguaSpark UI
 
-Vue.js frontend for LinguaSpark language learning app.
+Vue app for the local API. The product boundary is in the repository README.
 
-## Setup
-
-1. Install dependencies:
 ```bash
 npm install
-```
-
-2. Run development server:
-```bash
 npm run dev
 ```
 
-The app will be available at http://localhost:5173
-
-## Build
+http://localhost:5173 proxies `/api` to http://localhost:8080.
 
 ```bash
 npm run build
 ```
-
-## Features
-
-- Word deck builder
-- Randomized quizzes
-- Flashcards
-- Association matching
-- Streak counter
-- Dark/light theme toggle

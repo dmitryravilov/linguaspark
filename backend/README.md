@@ -1,46 +1,43 @@
-# LinguaSpark Backend
+# LinguaSpark API
 
-Go backend API for LinguaSpark language learning app.
+Local single-user API. The database file is the account. See the repository README for the product boundary and the guarantees.
 
-## Setup
-
-1. Install Go dependencies:
 ```bash
-go mod download
+go test ./...
+go run .
 ```
 
-2. Run the server:
-```bash
-go run main.go
-```
+Listens on `127.0.0.1:8080`. Override with `HOST` and `PORT`. Override the database with `LINGUASPARK_DB`.
 
-The server will start on port 8080 (or PORT environment variable).
-
-## API Endpoints
+## Endpoints
 
 ### Decks
-- `GET /api/decks` - Get all decks
-- `POST /api/decks` - Create a new deck
-- `GET /api/decks/:id` - Get a specific deck
-- `PUT /api/decks/:id` - Update a deck
-- `DELETE /api/decks/:id` - Delete a deck
+
+- `GET /api/decks`
+- `POST /api/decks` with `name`
+- `GET /api/decks/:id`
+- `PUT /api/decks/:id`
+- `DELETE /api/decks/:id` also deletes the deck's words and associations
 
 ### Words
-- `GET /api/decks/:id/words` - Get all words in a deck
-- `POST /api/decks/:id/words` - Add a word to a deck
-- `PUT /api/words/:id` - Update a word
-- `DELETE /api/words/:id` - Delete a word
 
-### Quiz & Flashcards
-- `GET /api/decks/:id/quiz` - Get randomized quiz questions
-- `GET /api/decks/:id/flashcards` - Get randomized flashcards
+- `GET /api/decks/:id/words`
+- `POST /api/decks/:id/words` with `word` and `translation`
+- `PUT /api/words/:id`
+- `DELETE /api/words/:id`
+
+### Study
+
+- `GET /api/decks/:id/quiz` — 400 when the deck has fewer than four words
+- `GET /api/decks/:id/flashcards`
 
 ### Associations
-- `POST /api/associations` - Create an association
-- `GET /api/decks/:id/associations` - Get all associations for a deck
-- `DELETE /api/associations/:id` - Delete an association
+
+- `POST /api/associations` with `word_id`, `type`, and `value`
+- `GET /api/decks/:id/associations`
+- `DELETE /api/associations/:id`
 
 ### Streak
-- `GET /api/streak` - Get current streak
-- `POST /api/streak` - Update streak (call after practice)
 
+- `GET /api/streak`
+- `POST /api/streak` — one count per calendar day for the local user `default`

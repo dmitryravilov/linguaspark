@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"math/rand"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -13,7 +12,19 @@ import (
 
 func GetQuiz(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		deckID, _ := strconv.Atoi(c.Param("id"))
+		deckID, ok := pathID(c)
+		if !ok {
+			return
+		}
+		exists, err := deckExists(db, deckID)
+		if err != nil {
+			serverError(c, err)
+			return
+		}
+		if !exists {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Deck not found"})
+			return
+		}
 		limit := 10 // Default quiz size
 
 		// Get all words from the deck
@@ -22,22 +33,22 @@ func GetQuiz(db *sql.DB) gin.HandlerFunc {
 			deckID,
 		)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			serverError(c, err)
 			return
 		}
 		defer rows.Close()
 
-		var allWords []models.QuizQuestion
+		allWords := make([]models.QuizQuestion, 0)
 		for rows.Next() {
 			var q models.QuizQuestion
 			if err := rows.Scan(&q.WordID, &q.Word, &q.Translation); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				serverError(c, err)
 				return
 			}
 			allWords = append(allWords, q)
 		}
 		if err := rows.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			serverError(c, err)
 			return
 		}
 
@@ -46,9 +57,13 @@ func GetQuiz(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		// Randomize and limit
-		rand.Seed(time.Now().UnixNano())
-		rand.Shuffle(len(allWords), func(i, j int) {
+		pool := make([]string, len(allWords))
+		for i, question := range allWords {
+			pool[i] = question.Translation
+		}
+
+		rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+		rng.Shuffle(len(allWords), func(i, j int) {
 			allWords[i], allWords[j] = allWords[j], allWords[i]
 		})
 
@@ -56,63 +71,84 @@ func GetQuiz(db *sql.DB) gin.HandlerFunc {
 			allWords = allWords[:limit]
 		}
 
-		// Generate multiple choice options for each question
 		for i := range allWords {
 			allWords[i].CorrectAnswer = allWords[i].Translation
-			allWords[i].Options = []string{allWords[i].Translation}
-
-			// Add 3 random wrong answers
-			for len(allWords[i].Options) < 4 {
-				randomWord := allWords[rand.Intn(len(allWords))]
-				if randomWord.Translation != allWords[i].Translation {
-					// Check if already in options
-					exists := false
-					for _, opt := range allWords[i].Options {
-						if opt == randomWord.Translation {
-							exists = true
-							break
-						}
-					}
-					if !exists {
-						allWords[i].Options = append(allWords[i].Options, randomWord.Translation)
-					}
-				}
-			}
-
-			// Shuffle options
-			rand.Shuffle(len(allWords[i].Options), func(a, b int) {
-				allWords[i].Options[a], allWords[i].Options[b] = allWords[i].Options[b], allWords[i].Options[a]
-			})
+			allWords[i].Options = multipleChoice(allWords[i].Translation, pool, rng)
 		}
 
 		c.JSON(http.StatusOK, allWords)
 	}
 }
 
+// multipleChoice returns the correct translation plus up to three other
+// translations. It stops when the pool has no further distinct answers,
+// so a deck of synonyms cannot spin forever.
+func multipleChoice(correct string, pool []string, rng *rand.Rand) []string {
+	options := []string{correct}
+	seen := map[string]struct{}{correct: {}}
+	order := append([]string(nil), pool...)
+	rng.Shuffle(len(order), func(i, j int) {
+		order[i], order[j] = order[j], order[i]
+	})
+	for _, candidate := range order {
+		if _, ok := seen[candidate]; ok {
+			continue
+		}
+		seen[candidate] = struct{}{}
+		options = append(options, candidate)
+		if len(options) == 4 {
+			break
+		}
+	}
+	rng.Shuffle(len(options), func(i, j int) {
+		options[i], options[j] = options[j], options[i]
+	})
+
+	return options
+}
+
 func GetFlashcards(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		deckID, _ := strconv.Atoi(c.Param("id"))
+		deckID, ok := pathID(c)
+		if !ok {
+			return
+		}
+		exists, err := deckExists(db, deckID)
+		if err != nil {
+			serverError(c, err)
+			return
+		}
+		if !exists {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Deck not found"})
+			return
+		}
 
 		rows, err := db.Query(
-			"SELECT id, word, translation, example FROM words WHERE deck_id = ?",
+			"SELECT id, word, translation, COALESCE(example, '') FROM words WHERE deck_id = ?",
 			deckID,
 		)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			serverError(c, err)
 			return
 		}
 		defer rows.Close()
 
-		var words []models.Word
+		words := make([]models.Word, 0)
 		for rows.Next() {
 			var word models.Word
-			rows.Scan(&word.ID, &word.Word, &word.Translation, &word.Example)
+			if err := rows.Scan(&word.ID, &word.Word, &word.Translation, &word.Example); err != nil {
+				serverError(c, err)
+				return
+			}
 			words = append(words, word)
 		}
+		if err := rows.Err(); err != nil {
+			serverError(c, err)
+			return
+		}
 
-		// Randomize order
-		rand.Seed(time.Now().UnixNano())
-		rand.Shuffle(len(words), func(i, j int) {
+		rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+		rng.Shuffle(len(words), func(i, j int) {
 			words[i], words[j] = words[j], words[i]
 		})
 

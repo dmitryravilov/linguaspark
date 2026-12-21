@@ -3,21 +3,48 @@ package database
 import (
 	"database/sql"
 	"log"
+	"os"
+	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
 )
 
 func InitDB() (*sql.DB, error) {
-	db, err := sql.Open("sqlite3", "./linguaspark.db")
+	dsn := strings.TrimSpace(os.Getenv("LINGUASPARK_DB"))
+	if dsn == "" {
+		dsn = "file:linguaspark.db?_fk=1&_busy_timeout=5000"
+	}
+
+	db, err := Open(dsn)
 	if err != nil {
 		return nil, err
 	}
 
+	log.Println("Database connection established")
+	return db, nil
+}
+
+// Open keeps a single connection so the foreign-key pragma applies to every statement.
+func Open(dsn string) (*sql.DB, error) {
+	db, err := sql.Open("sqlite3", dsn)
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+
 	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if _, err := db.Exec(`PRAGMA foreign_keys = ON`); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if _, err := db.Exec(`PRAGMA busy_timeout = 5000`); err != nil {
+		db.Close()
 		return nil, err
 	}
 
-	log.Println("Database connection established")
 	return db, nil
 }
 
@@ -62,6 +89,8 @@ func CreateTables(db *sql.DB) error {
 
 		`CREATE INDEX IF NOT EXISTS idx_words_deck_id ON words(deck_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_associations_word_id ON associations(word_id)`,
+		`DELETE FROM streaks WHERE id NOT IN (SELECT MIN(id) FROM streaks GROUP BY user_id)`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_streaks_user_id ON streaks(user_id)`,
 	}
 
 	for _, query := range queries {

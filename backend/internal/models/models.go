@@ -13,12 +13,12 @@ type Deck struct {
 }
 
 type Word struct {
-	ID          int       `json:"id"`
-	DeckID      int       `json:"deck_id"`
-	Word        string    `json:"word"`
-	Translation string    `json:"translation"`
-	Example     string    `json:"example"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID           int           `json:"id"`
+	DeckID       int           `json:"deck_id"`
+	Word         string        `json:"word"`
+	Translation  string        `json:"translation"`
+	Example      string        `json:"example"`
+	CreatedAt    time.Time     `json:"created_at"`
 	Associations []Association `json:"associations,omitempty"`
 }
 
@@ -31,18 +31,18 @@ type Association struct {
 }
 
 type Streak struct {
-	ID               int    `json:"id"`
-	UserID           string `json:"user_id"`
-	CurrentStreak    int    `json:"current_streak"`
-	LongestStreak    int    `json:"longest_streak"`
-	LastPracticeDate string `json:"last_practice_date"`
-	TotalPracticeDays int   `json:"total_practice_days"`
+	ID                int    `json:"id"`
+	UserID            string `json:"user_id"`
+	CurrentStreak     int    `json:"current_streak"`
+	LongestStreak     int    `json:"longest_streak"`
+	LastPracticeDate  string `json:"last_practice_date"`
+	TotalPracticeDays int    `json:"total_practice_days"`
 }
 
 type QuizQuestion struct {
-	WordID      int      `json:"word_id"`
-	Word        string   `json:"word"`
-	Translation string   `json:"translation"`
-	Options     []string `json:"options"`
-	CorrectAnswer string `json:"correct_answer"`
+	WordID        int      `json:"word_id"`
+	Word          string   `json:"word"`
+	Translation   string   `json:"translation"`
+	Options       []string `json:"options"`
+	CorrectAnswer string   `json:"correct_answer"`
 }
