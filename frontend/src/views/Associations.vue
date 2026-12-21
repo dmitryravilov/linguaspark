@@ -12,6 +12,11 @@
       <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
     </div>
 
+    <div v-else-if="loadError" class="card text-center py-12">
+      <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">{{ loadError }}</p>
+      <button @click="loadWords" class="btn-primary">Try again</button>
+    </div>
+
     <div v-else>
       <div class="card mb-6">
         <h2 class="text-2xl font-bold mb-4">Add Association</h2>
@@ -98,6 +103,7 @@ const router = useRouter()
 const deckId = route.params.id
 const words = ref([])
 const loading = ref(true)
+const loadError = ref('')
 const newAssociation = ref({
   word_id: '',
   type: 'emoji',
@@ -107,10 +113,13 @@ const newAssociation = ref({
 const loadWords = async () => {
   try {
     loading.value = true
+    loadError.value = ''
     const response = await api.get(`/decks/${deckId}/words`)
-    words.value = response.data
+    words.value = Array.isArray(response.data) ? response.data : []
   } catch (error) {
     console.error('Failed to load words:', error)
+    words.value = []
+    loadError.value = 'Could not load associations.'
   } finally {
     loading.value = false
   }

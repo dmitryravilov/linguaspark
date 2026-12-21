@@ -11,6 +11,11 @@
       <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
     </div>
 
+    <div v-else-if="loadError" class="card text-center py-12">
+      <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">{{ loadError }}</p>
+      <button @click="loadFlashcards" class="btn-primary">Try again</button>
+    </div>
+
     <div v-else-if="cards.length === 0" class="card text-center py-12">
       <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">No words in this deck yet. Add some words to start practicing!</p>
       <button @click="$router.push(`/decks/${deckId}`)" class="btn-primary">Add Words</button>
@@ -31,13 +36,14 @@
         </div>
       </div>
 
-      <div
-        class="card cursor-pointer min-h-[400px] flex items-center justify-center"
+      <button
+        type="button"
+        class="card cursor-pointer min-h-[400px] flex items-center justify-center w-full text-left"
         @click="flipCard"
       >
         <div class="text-center w-full">
           <div v-if="!isFlipped" class="p-8">
-            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Click to reveal</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Click or press Enter to reveal</p>
             <h2 class="text-5xl font-bold text-gray-900 dark:text-white">
               {{ cards[currentIndex].word }}
             </h2>
@@ -55,7 +61,7 @@
             </p>
           </div>
         </div>
-      </div>
+      </button>
 
       <div class="mt-6 flex justify-center space-x-4">
         <button @click="shuffleCards" class="btn-secondary">
@@ -81,17 +87,21 @@ const cards = ref([])
 const currentIndex = ref(0)
 const isFlipped = ref(false)
 const loading = ref(true)
+const loadError = ref('')
 
 const loadFlashcards = async () => {
   try {
     loading.value = true
+    loadError.value = ''
     const response = await api.get(`/decks/${deckId}/flashcards`)
-    cards.value = response.data
+    cards.value = Array.isArray(response.data) ? response.data : []
     if (cards.value.length > 0) {
       updateStreak()
     }
   } catch (error) {
     console.error('Failed to load flashcards:', error)
+    cards.value = []
+    loadError.value = 'Could not load flashcards.'
   } finally {
     loading.value = false
   }

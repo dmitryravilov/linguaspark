@@ -12,7 +12,7 @@
     </div>
 
     <div v-else-if="questions.length === 0" class="card text-center py-12">
-      <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">No words in this deck yet. Add some words to start a quiz!</p>
+      <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">{{ quizError || 'No words in this deck yet. Add some words to start a quiz!' }}</p>
       <button @click="$router.push(`/decks/${deckId}`)" class="btn-primary">Add Words</button>
     </div>
 
@@ -87,6 +87,7 @@ const route = useRoute()
 const router = useRouter()
 const deckId = route.params.id
 const questions = ref([])
+const quizError = ref('')
 const currentQuestionIndex = ref(0)
 const selectedAnswer = ref(null)
 const score = ref(0)
@@ -96,9 +97,12 @@ const loadQuiz = async () => {
   try {
     loading.value = true
     const response = await api.get(`/decks/${deckId}/quiz`)
-    questions.value = response.data
+    questions.value = Array.isArray(response.data) ? response.data : []
+    quizError.value = ''
   } catch (error) {
     console.error('Failed to load quiz:', error)
+    questions.value = []
+    quizError.value = error.response?.data?.error || 'Could not load the quiz.'
   } finally {
     loading.value = false
   }

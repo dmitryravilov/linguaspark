@@ -4,12 +4,17 @@
       <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
     </div>
 
+    <div v-else-if="loadError" class="text-center py-12">
+      <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">{{ loadError }}</p>
+      <button @click="$router.push('/')" class="btn-primary">Back to Decks</button>
+    </div>
+
     <div v-else-if="deck">
       <div class="mb-6">
         <button @click="$router.push('/')" class="text-primary-600 dark:text-primary-400 hover:underline mb-4">
           ← Back to Decks
         </button>
-        <div class="flex justify-between items-start">
+        <div class="flex flex-col gap-4 lg:flex-row lg:justify-between lg:items-start">
           <div>
             <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-2">{{ deck.name }}</h1>
             <p class="text-gray-600 dark:text-gray-300 mb-4">{{ deck.description || 'No description' }}</p>
@@ -17,7 +22,7 @@
               {{ deck.language || 'Language' }}
             </span>
           </div>
-          <div class="flex space-x-2">
+          <div class="flex flex-wrap gap-2">
             <button @click="$router.push(`/decks/${deck.id}/quiz`)" class="btn-primary">
               📝 Start Quiz
             </button>
@@ -156,6 +161,7 @@ const router = useRouter()
 const deck = ref(null)
 const words = ref([])
 const loading = ref(true)
+const loadError = ref('')
 const showAddWordModal = ref(false)
 const showEditWordModal = ref(false)
 const showEditModal = ref(false)
@@ -169,10 +175,13 @@ const editingWordId = ref(null)
 const loadDeck = async () => {
   try {
     loading.value = true
+    loadError.value = ''
     const response = await api.get(`/decks/${route.params.id}`)
     deck.value = response.data
   } catch (error) {
     console.error('Failed to load deck:', error)
+    deck.value = null
+    loadError.value = error.response?.status === 404 ? 'Deck not found.' : 'Could not load this deck.'
   } finally {
     loading.value = false
   }

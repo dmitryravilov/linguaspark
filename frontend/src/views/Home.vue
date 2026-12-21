@@ -16,6 +16,11 @@
       <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
     </div>
 
+    <div v-else-if="loadError" class="text-center py-12">
+      <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">{{ loadError }}</p>
+      <button @click="loadDecks" class="btn-primary">Try again</button>
+    </div>
+
     <div v-else-if="!decks || decks.length === 0" class="text-center py-12">
       <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">
         No decks yet. Create your first deck to get started!
@@ -27,30 +32,29 @@
       <div
         v-for="deck in decks"
         :key="deck.id"
-        class="card hover:shadow-xl transition-shadow cursor-pointer"
-        @click="$router.push(`/decks/${deck.id}`)"
+        class="card hover:shadow-xl transition-shadow"
       >
-        <div class="flex justify-between items-start mb-4">
-          <h3 class="text-xl font-bold text-gray-900 dark:text-white">{{ deck.name }}</h3>
-          <span class="text-sm text-gray-500 dark:text-gray-400">{{ deck.word_count || 0 }} words</span>
-        </div>
-        <p class="text-gray-600 dark:text-gray-300 mb-2">{{ deck.description || 'No description' }}</p>
-        <div class="flex items-center justify-between mt-4">
-          <span class="text-sm text-primary-600 dark:text-primary-400 font-medium">{{ deck.language || 'Language' }}</span>
-          <div class="flex space-x-2">
-            <button
-              @click.stop="$router.push(`/decks/${deck.id}/quiz`)"
-              class="text-sm px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-lg hover:bg-primary-200 dark:hover:bg-primary-800"
-            >
-              Quiz
-            </button>
-            <button
-              @click.stop="$router.push(`/decks/${deck.id}/flashcards`)"
-              class="text-sm px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-lg hover:bg-primary-200 dark:hover:bg-primary-800"
-            >
-              Cards
-            </button>
+        <router-link :to="`/decks/${deck.id}`" class="block">
+          <div class="flex justify-between items-start mb-4">
+            <h3 class="text-xl font-bold text-gray-900 dark:text-white">{{ deck.name }}</h3>
+            <span class="text-sm text-gray-500 dark:text-gray-400">{{ deck.word_count || 0 }} words</span>
           </div>
+          <p class="text-gray-600 dark:text-gray-300 mb-2">{{ deck.description || 'No description' }}</p>
+          <span class="text-sm text-primary-600 dark:text-primary-400 font-medium">{{ deck.language || 'Language' }}</span>
+        </router-link>
+        <div class="flex justify-end space-x-2 mt-4">
+          <router-link
+            :to="`/decks/${deck.id}/quiz`"
+            class="text-sm px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-lg hover:bg-primary-200 dark:hover:bg-primary-800"
+          >
+            Quiz
+          </router-link>
+          <router-link
+            :to="`/decks/${deck.id}/flashcards`"
+            class="text-sm px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-lg hover:bg-primary-200 dark:hover:bg-primary-800"
+          >
+            Cards
+          </router-link>
         </div>
       </div>
     </div>
@@ -94,6 +98,7 @@ import api from '../services/api'
 const router = useRouter()
 const decks = ref([])
 const loading = ref(true)
+const loadError = ref('')
 const showCreateModal = ref(false)
 const newDeck = ref({
   name: '',
@@ -104,11 +109,13 @@ const newDeck = ref({
 const loadDecks = async () => {
   try {
     loading.value = true
+    loadError.value = ''
     const response = await api.get('/decks')
     decks.value = Array.isArray(response.data) ? response.data : []
   } catch (error) {
     console.error('Failed to load decks:', error)
     decks.value = []
+    loadError.value = 'Could not load decks. Check that the API is running.'
   } finally {
     loading.value = false
   }
